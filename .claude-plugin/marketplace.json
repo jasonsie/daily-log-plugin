@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "daily-log-marketplace",
+  "description": "Marketplace for the daily-log plugin: a daily work journal and the day pass that writes it.",
+  "owner": {
+    "name": "Jason"
+  },
+  "plugins": [
+    {
+      "name": "daily-log",
+      "description": "Keep a daily work journal in one grammar, and log yesterday's work from the AI CLIs' sessions at 04:00.",
+      "author": {
+        "name": "Jason"
+      },
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

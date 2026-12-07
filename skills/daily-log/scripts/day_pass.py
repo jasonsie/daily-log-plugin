@@ -8,17 +8,17 @@ For each day from D-N to D (default: yesterday and the 3 days before it) that ha
 prints the day's existing block, the keyword vocabulary (this and last month's `keyword:`
 lines), then one group per working folder: its repository's facts for the day (commits,
 reflog moves, uncommitted files) and its sessions (CLI, span, title, what was asked and
-answered, files edited). The model running the pass (skills/daily-log/SKILL.md, "Day pass")
+answered, files edited). The model running the pass (this skill's SKILL.md, "Day pass")
 then writes one entry per project for the work no entry covers, through `daily-log add`.
 
 With --write, what the LaunchAgent runs, the evidence is not printed but piped as the prompt
-into one headless Claude Code session, `claude -p "/daily-log day"` (Sonnet; the Bash tool
+into one headless Claude Code session, `claude -p "/daily-log:daily-log day"` (Sonnet; the Bash tool
 alone, allowed for `daily-log add` only; 15 turns), whose reply goes to stdout. The pass thus
 runs exactly once, outside any tool timeout, and a day range without sessions starts no
 session at all. `claude` is found on PATH.
 
 A day runs from the cutoff hour (04:00) to the next day's, in local time. Sessions come from
-scripts/agent_sessions.py (Claude Code, Codex, Pi); Antigravity's transcripts name no working
+agent_sessions.py beside this file (Claude Code, Codex, Pi); Antigravity's transcripts name no working
 folder and are not read. Nothing here writes the journal. Python 3.11+, stdlib only.
 """
 from __future__ import annotations
@@ -33,8 +33,7 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))                          # daily_log: the journal's files and blocks
-sys.path.insert(0, str(HERE.parents[2] / 'scripts'))   # agent_sessions: the CLIs' session stores
+sys.path.insert(0, str(HERE))  # daily_log (the journal's files and blocks) and agent_sessions (the CLIs' session stores)
 import agent_sessions  # noqa: E402
 import daily_log  # noqa: E402
 
@@ -48,7 +47,7 @@ COMMITS = 15
 MOVES = 8
 GIT_TIMEOUT = 20
 KEYWORD = re.compile(r'^\s*-\s*keyword:\s*(.+?)\s*$')
-PROMPT = '/daily-log day'  # the skill, whose "Day pass" section the model follows
+PROMPT = '/daily-log:daily-log day'  # the plugin's skill, whose "Day pass" section the model follows
 # The writing session's leash: one tool, one command, few turns. --tools limits what exists,
 # --allowedTools what runs unasked; under a permissive permission mode only the first bites.
 CLAUDE_ARGS = ['-p', PROMPT, '--model', 'sonnet', '--tools', 'Bash',

@@ -10,7 +10,7 @@
                  [--items Ns] [--weekend-day Sat] [--resolves 2] [--note TEXT ...]
 
 The grammar is LOG-FORMAT.md in this skill's folder. The journal root is --root, else
-$DAILY_LOGGER_ROOT, else ~/Documents/Claude/Projects/daily-logger; year and month folders
+$DAILY_LOGGER_ROOT, else ~/Developer/mine/tools/daily_logger; year and month folders
 are created, the root never is. One entry per project and day: a label's project is the text
 before ': ', else the whole label. `add` merges into the entry with the same label, refuses a
 second entry for a project the block already holds, and replaces that entry with --rewrite.
@@ -35,7 +35,7 @@ import tempfile
 
 SKILL = Path(__file__).resolve().parent.parent
 DAY_PASS = Path(__file__).resolve().parent / 'day_pass.py'
-DEFAULT_ROOT = '~/Documents/Claude/Projects/daily-logger'
+DEFAULT_ROOT = '~/Developer/mine/tools/daily_logger'
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
 SEPARATOR = '-' * 84
 RULE = '-' * 12

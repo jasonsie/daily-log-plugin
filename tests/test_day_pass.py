@@ -1,6 +1,6 @@
 """day_pass: the evidence the daily pass reads, from synthetic sessions, a small repository and a journal.
 
-Run: python3 -m unittest discover -s scripts/tests -p 'test_day_pass.py' -v
+Run: python3 -m unittest discover -s tests -p 'test_day_pass.py' -v
 """
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date, timedelta, timezone
@@ -10,11 +10,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from support import ROOT
+from support import ROOT, SCRIPTS
 
 SCRIPT = ROOT / 'skills/daily-log/scripts/day_pass.py'
 SPEC = importlib.util.spec_from_file_location('day_pass', SCRIPT)
@@ -163,7 +164,7 @@ class DayPassTest(unittest.TestCase):
         self.assertEqual(command, ['/fake/bin/claude', *day_pass.CLAUDE_ARGS])
         self.assertEqual(options, {'input': evidence, 'text': True})  # the whole evidence, header included
         self.assertEqual(out.getvalue(), evidence.splitlines()[0] + '\n')  # the log gets the header, then the reply
-        self.assertEqual(command[1:3], ['-p', '/daily-log day'])  # the skill's "Day pass" section
+        self.assertEqual(command[1:3], ['-p', '/daily-log:daily-log day'])  # the plugin's skill, its "Day pass" section
         self.assertEqual(command[command.index('--tools') + 1], 'Bash')
         self.assertEqual(command[command.index('--allowedTools') + 1], 'Bash(daily-log add *)')
         self.assertNotIn('Read', command)
@@ -216,3 +217,9 @@ class DayPassTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StandaloneTest(unittest.TestCase):
+    def test_the_day_pass_reads_sessions_through_the_plugin_s_own_module(self):
+        self.assertEqual(Path(day_pass.agent_sessions.__file__).resolve(), SCRIPTS / 'agent_sessions.py')
+        self.assertNotIn(str(ROOT / 'scripts'), sys.path)

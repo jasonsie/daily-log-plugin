@@ -15,7 +15,7 @@ reads by it.
 
 ## Files
 
-- Root: `--root`, else `$DAILY_LOGGER_ROOT`, else `~/Documents/Claude/Projects/daily-logger`.
+- Root: `--root`, else `$DAILY_LOGGER_ROOT`, else `~/Developer/mine/tools/daily_logger`.
 - Week file: `<root>/<yyyy>/<Mon>/week-<i>`, no extension. `Mon` is the calendar
   abbreviation (`Oct`); `i` is the index of the week holding the day in
   `calendar.Calendar(firstweekday=0).monthdatescalendar(year, month)` of the **day's own

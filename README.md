@@ -1,0 +1,58 @@
+# daily-log
+
+A plugin for Claude Code, Codex, Pi and Antigravity that keeps a daily work journal in one
+grammar. The journal is a folder of plain week files, one per week, such as `2026/Oct/week-5`.
+Three writers share it: you by hand, agents through the `daily-log` command, and the day pass.
+The day pass is a job that runs at 04:00, reads yesterday's sessions, and logs the work no entry
+covers yet.
+
+```
+- [X] my-project: worktree flow, build and verify
+	- keyword: hooks
+	- description: guard moves a clashing session to a linked worktree; merged
+```
+
+## Install
+
+In Claude Code, add the marketplace and install the plugin:
+
+```bash
+claude plugin marketplace add jasonsie/daily-log-plugin
+claude plugin install daily-log@daily-log-marketplace
+```
+
+While the plugin is enabled, Claude Code puts its `daily-log` command on the Bash tool's PATH.
+For a shell, link `bin/daily-log` into a folder on your PATH, such as `~/.local/bin`.
+Codex, Pi and Antigravity get the plugin through
+[ai-dotfiles](https://github.com/jasonsie/ai-dotfiles)' plugin list, which also links the command.
+
+The command needs Python 3.11 or later and nothing else.
+
+## Use
+
+```bash
+daily-log add --done "<project>: <what>" "keyword: <tags>" "description: <one line>"
+daily-log show                 # today's block
+daily-log path                 # today's week file
+daily-log day --date today     # the evidence the day pass reads, for today
+```
+
+The journal root is `--root`, else `$DAILY_LOGGER_ROOT`, else the default in
+[LOG-FORMAT.md](skills/daily-log/LOG-FORMAT.md), which holds the whole grammar. In an agent,
+say "log it" and the `daily-log` skill writes the entry.
+
+## The day pass
+
+`daily-log day --write` gathers the evidence for yesterday and the three days before it: each
+day's sessions from Claude Code, Codex and Pi, and the repositories they worked in. It pipes that
+evidence into one headless `claude -p` session, which may only run `daily-log add`. A day without
+sessions starts no session.
+
+## Develop
+
+```bash
+python3 -m unittest discover -s tests -v
+claude plugin validate .
+```
+
+See [AGENTS.md](AGENTS.md) for the layout and the rules for changes.
