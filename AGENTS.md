@@ -15,6 +15,7 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 | `skills/daily-log/TUTOR-DAILY.md` | The template `daily-log tutor-daily` renders for each learning key's morning task |
 | `skills/daily-log/scripts/daily_log.py` | The writer: `add`, `show`, `path`, `day`, `tutor-daily` |
 | `skills/daily-log/scripts/day_pass.py` | The day pass: the evidence, and with `--write` the headless session that writes from it |
+| `skills/daily-log/scripts/schedule.py` | `daily-log schedule`: the 04:00 LaunchAgent `com.daily-log.day`, marked by its `daily-log` key |
 | `skills/daily-log/scripts/agent_sessions.py` | The Claude Code, Codex and Pi session stores behind one interface |
 | `skills/daily-log/agents/openai.yaml` | Codex display metadata |
 | `tests/` | Offline unit tests; `support.py` puts the scripts on `sys.path` |

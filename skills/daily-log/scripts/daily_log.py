@@ -6,6 +6,7 @@
   daily-log show [--date D] [--root DIR]                             a day's block
   daily-log path [--date D] [--root DIR]                             a day's week file
   daily-log day  [--date D] [--back N] [--rewrite] ...               a day's evidence (day_pass.py)
+  daily-log schedule [--dry-run] [--uninstall] [--check]            the 04:00 LaunchAgent (schedule.py)
   daily-log tutor-daily --key K --subject S --item N --tutor T --paste-hint H
                  [--items Ns] [--weekend-day Sat] [--resolves 2] [--note TEXT ...]
 
@@ -35,6 +36,7 @@ import tempfile
 
 SKILL = Path(__file__).resolve().parent.parent
 DAY_PASS = Path(__file__).resolve().parent / 'day_pass.py'
+SCHEDULE = Path(__file__).resolve().parent / 'schedule.py'
 DEFAULT_ROOT = '~/Developer/mine/tools/daily_logger'
 DAYS = ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun')
 SEPARATOR = '-' * 84
@@ -341,6 +343,15 @@ def run_day(rest):
     return subprocess.call([sys.executable, str(DAY_PASS), *rest])
 
 
+def run_schedule(rest):
+    """`daily-log schedule ...`: schedule.py beside this script, with the rest of the arguments."""
+    if not SCHEDULE.is_file():
+        print(f'daily-log: schedule needs {SCHEDULE}, which this copy lacks; run the installed command',
+              file=sys.stderr)
+        return 1
+    return subprocess.call([sys.executable, str(SCHEDULE), *rest])
+
+
 # --- the command ------------------------------------------------------------------------
 
 def parser():
@@ -378,6 +389,8 @@ def parser():
 
     sub.add_parser('day', help="a day's evidence for the daily pass; `daily-log day --help` for its options",
                    add_help=False)
+    sub.add_parser('schedule', help="the day pass's 04:00 LaunchAgent; `daily-log schedule --help` for its options",
+                   add_help=False)
 
     tutor = sub.add_parser('tutor-daily', help='render TUTOR-DAILY.md for one learning key')
     for field in ('key', 'subject', 'item', 'tutor', 'paste-hint'):
@@ -394,6 +407,8 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv[:1] == ['day']:
         return run_day(argv[1:])
+    if argv[:1] == ['schedule']:
+        return run_schedule(argv[1:])
     args = parser().parse_args(argv)
     return args.run(args)
 

@@ -319,6 +319,32 @@ class ScheduleTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r'launchctl bootstrap failed \(exit 5\).* is written'):
             self.install(apply=True)
 
+    # --- check -----------------------------------------------------------------------------
+
+    def test_check_reports_not_scheduled_then_written_then_loaded(self):
+        status, out, _ = self.run_main('--check')
+        self.assertEqual(status, 1)
+        self.assertIn(f'not scheduled: {self.plist} missing (run: daily-log schedule)', out)
+        self.install(apply=True)
+        status, out, _ = self.run_main('--check')  # a temp home: launchd is not asked
+        self.assertEqual(status, 0)
+        self.assertIn(f'{LABEL} written', out)
+        self.real_home()
+        status, out, _ = self.run_main('--check')
+        self.assertEqual((status, self.calls[-1]), (0, ['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}']))
+        self.assertIn(f'{LABEL} loaded', out)
+        self.statuses = {'print': 113}
+        status, out, _ = self.run_main('--check')
+        self.assertEqual(status, 1)
+        self.assertIn(f'{LABEL} not loaded (run: daily-log schedule)', out)
+
+    def test_check_names_the_old_agent_when_it_is_still_there(self):
+        self.old_plist.parent.mkdir(parents=True)
+        self.old_plist.write_bytes(b'')
+        status, out, _ = self.run_main('--check')
+        self.assertEqual(status, 1)
+        self.assertIn(OLD_LABEL, out)
+
     # --- the command line ------------------------------------------------------------------
 
     def test_main_ends_with_the_count_and_writes_only_without_dry_run(self):

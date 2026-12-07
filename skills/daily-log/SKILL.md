@@ -36,7 +36,7 @@ writer follows it; the learning-tutor engine writes its day block through this c
 
 ## Day pass
 
-At 04:00, when the day closes, a LaunchAgent (installed by ai-dotfiles) runs
+At 04:00, when the day closes, a LaunchAgent (`daily-log schedule` installs it) runs
 `daily-log day --write`: the evidence below, piped into `claude -p "/daily-log day"`, which
 lands here. A Mac asleep at 04:00 runs it at its next wake. Do this:
 

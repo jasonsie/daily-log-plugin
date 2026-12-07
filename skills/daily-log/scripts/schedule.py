@@ -248,14 +248,37 @@ def install(home, apply_changes=False, uninstall=False):
     return len(changes)
 
 
+def check(home):
+    """[(status, line)]: whether the job is written and, in the real home, loaded."""
+    plist = home / PLIST
+    lines = []
+    if state(home / OLD_PLIST) != ('absent',):
+        lines.append(('FAIL', f'{OLD_LABEL} still installed: two day passes run ({OLD_REMOVAL})'))
+    if not plist.is_file():
+        return lines + [('FAIL', f'not scheduled: {plist} missing (run: daily-log schedule)')]
+    if home != real_home():
+        return lines + [('ok', f'{LABEL} written (launchd not asked: not the account\'s home)')]
+    loaded = subprocess.run(['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}'], capture_output=True)
+    if loaded.returncode == 0:
+        return lines + [('ok', f'{LABEL} loaded')]
+    return lines + [('FAIL', f'{LABEL} not loaded (run: daily-log schedule)')]
+
+
 def main(argv=None):
     options = argparse.ArgumentParser(prog='daily-log schedule', description=__doc__,
                                       formatter_class=argparse.RawDescriptionHelpFormatter)
     options.add_argument('--home', type=lambda p: Path(p).expanduser().resolve(), default=Path.home().resolve(),
                          help='home folder to schedule in (default: ~)')
-    options.add_argument('--uninstall', action='store_true', help='boot the job out and remove its plist')
+    action = options.add_mutually_exclusive_group()
+    action.add_argument('--uninstall', action='store_true', help='boot the job out and remove its plist')
+    action.add_argument('--check', action='store_true', help='report whether the job is written and loaded')
     options.add_argument('--dry-run', action='store_true', help='preview only; write nothing')
     args = options.parse_args(argv)
+    if args.check:
+        lines = check(args.home)
+        for status, line in lines:
+            print(f'{status}: {line}')
+        return 0 if all(status == 'ok' for status, _ in lines) else 1
     try:
         count = install(args.home, not args.dry_run, args.uninstall)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
