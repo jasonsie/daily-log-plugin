@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""schedule: run the day pass every day at 04:00 as a macOS LaunchAgent; writes unless --dry-run.
+
+  daily-log schedule [--dry-run] [--uninstall] [--check] [--home DIR]
+
+At 04:00, when the journal's day closes, launchd runs `daily-log day --write`: the evidence of the
+day's work, piped into one headless Claude Code session that writes the journal entries
+(day_pass.py). A Mac asleep at 04:00 runs it at its next wake. This command only schedules that
+run. It writes one file, ~/Library/LaunchAgents/com.daily-log.day.plist, and loads it with
+`launchctl bootstrap gui/<uid>`, booting out a copy that is already loaded first, so a changed
+plist takes effect at once. Output and errors go to ~/Library/Logs/daily-log/day.log.
+
+The job runs the `daily-log` command at ~/.local/bin/daily-log when it is there, else the one on
+PATH, as found (a link is not resolved, so the job follows the link's updates). A command found only
+inside a plugin cache folder named for its version is refused: the next plugin update would remove
+it. launchd starts a job with a minimal PATH, so the plist sets one: ~/.local/bin; the command's
+folder; the folder of the `claude` found on PATH, as found; the folder of the python running this
+(daily-log needs 3.11+, and the system python3 is older; a pyenv shim folder stays valid across
+versions); then /usr/bin and /bin, for git. Run it again after any of them moves.
+
+Refused: no `claude` on PATH (the job would fail every night); ai-dotfiles' own LaunchAgent for the
+day pass still installed (two passes would run); a file at the plist's path that this command did
+not write (it carries a `daily-log` key), a symlink or a folder there, on install and on uninstall.
+The old plist is backed up under ~/.local/state/daily-log/launchd before it is replaced or removed.
+launchctl runs only when --home is the account's home folder by the user database (not $HOME), so a
+run against another folder (a test, a trial) never touches launchd. --uninstall boots the job out
+and removes the plist; the log stays. --check reports whether the job is written and loaded.
+Off macOS nothing is scheduled. Python 3.11+, stdlib only.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import plistlib
+import pwd
+import shutil
+import subprocess
+import sys
+import tempfile
+from xml.parsers.expat import ExpatError
+
+LABEL = 'com.daily-log.day'
+PLIST = f'Library/LaunchAgents/{LABEL}.plist'
+LOG = 'Library/Logs/daily-log/day.log'
+MARKER = {'daily-log': 'day'}  # a key only this command writes: how it knows its own plist
+OLD_LABEL = 'com.ai-dotfiles.daily-log-day'  # ai-dotfiles' LaunchAgent for the same pass, before this plugin
+OLD_PLIST = f'Library/LaunchAgents/{OLD_LABEL}.plist'
+OLD_REMOVAL = ("in the ai-dotfiles checkout run `python3 lib/install/launchd.py --uninstall`, "
+               "or a full ai-dotfiles install once it pins this plugin")
+HOUR, MINUTE = 4, 0  # the hour the journal's day closes (day_pass.CUTOFF)
+STATE = '.local/state/daily-log'
+BACKUP = 'launchd'  # folder name under STATE
+LINKED = '.local/bin/daily-log'  # where an installer links the plugin's command
+PLUGIN_CACHE = '.claude/plugins/'  # Claude Code keeps installed plugins here, a folder per version
+
+
+# --- files, as one change each ------------------------------------------------------------
+
+def state(path):
+    if path.is_symlink():
+        return ('link', os.readlink(path))
+    if path.is_file():
+        return ('file', path.read_bytes(), path.stat().st_mode & 0o777)
+    return ('other',) if path.exists() else ('absent',)
+
+
+# --- the job ------------------------------------------------------------------------------
+
+def arguments(command):
+    """What launchd runs: the day pass, evidence and writing session both (day_pass.py)."""
+    return [command, 'day', '--write']
+
+
+def command_path(home):
+    """The `daily-log` the job runs, as found: the linked one, else the one on PATH. Refused when
+    missing, or when only a plugin cache folder named for its version holds it."""
+    linked = home / LINKED
+    if linked.is_file():
+        return str(linked)
+    found = shutil.which('daily-log')
+    if not found:
+        raise ValueError(f'daily-log not found at {linked} or on PATH; link the plugin\'s bin/daily-log there')
+    found = os.path.abspath(found)
+    if PLUGIN_CACHE in found:
+        raise ValueError(f'daily-log is only in a versioned plugin cache ({found}), which the next plugin update '
+                         f'removes; link the plugin\'s bin/daily-log into ~/.local/bin first')
+    return found
+
+
+def python_folder():
+    """The folder the job finds python3 in: that of the python running this. A pyenv version
+    folder changes with the version, so there pyenv's shims folder stands in, which stays valid."""
+    folder = os.path.dirname(sys.executable or '')
+    root = os.environ.get('PYENV_ROOT') or os.path.expanduser('~/.pyenv')  # pyenv's default root
+    if folder and Path(folder).is_relative_to(Path(root) / 'versions'):
+        shims = Path(root) / 'shims'
+        if (shims / 'python3').is_file():
+            return str(shims)
+    return folder
+
+
+def search_path(home, claude, command):
+    """The job's PATH, without repeats or an empty entry (which would mean the current folder)."""
+    folders = [str(home / '.local/bin'), os.path.dirname(command), os.path.dirname(claude or ''),
+               python_folder(), '/usr/bin', '/bin']
+    return ':'.join(dict.fromkeys(folder for folder in folders if folder))
+
+
+def content(home, claude, command):
+    """The plist as bytes; its keys are sorted, so a run on the same machine writes the same bytes."""
+    log = str(home / LOG)
+    return plistlib.dumps({
+        'Label': LABEL,
+        **MARKER,
+        'ProgramArguments': arguments(command),
+        'StartCalendarInterval': {'Hour': HOUR, 'Minute': MINUTE},
+        'RunAtLoad': False,
+        'WorkingDirectory': str(home),
+        'EnvironmentVariables': {'HOME': str(home), 'PATH': search_path(home, claude, command)},
+        'StandardOutPath': log,
+        'StandardErrorPath': log,
+    })
+
+
+def ours(data):
+    """True when `data` is a property list this command wrote: its Label and its marker."""
+    try:
+        found = plistlib.loads(data)
+    except (ValueError, ExpatError):
+        return False
+    return (isinstance(found, dict) and found.get('Label') == LABEL
+            and all(found.get(key) == value for key, value in MARKER.items()))
+
+
+def plan(home, wanted):
+    """[(path, before, after)] to set the plist to `wanted` (bytes, or None to remove it); empty when
+    it is already so, mode included (launchd refuses a plist others can write). What is there and is
+    not our plist is refused, a symlink or a folder too."""
+    path = home / PLIST
+    before = state(path)
+    if before[0] == 'link':
+        raise ValueError(f'Not written by daily-log schedule (a symlink); refusing to write through it: {path}')
+    if before[0] == 'other':
+        raise ValueError(f'Not written by daily-log schedule (not a file); refusing to replace: {path}')
+    if before[0] == 'file' and not ours(before[1]):
+        raise ValueError(f'Not written by daily-log schedule; refusing to replace: {path}')
+    after = ('absent',) if wanted is None else ('file', wanted, 0o644)
+    return [] if after == before else [(path, before, after)]
+
+
+def real_home():
+    """The account's home folder from the user database, whatever $HOME says: a run with HOME
+    pointed at a test folder must never reach the user's launchd."""
+    return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
+
