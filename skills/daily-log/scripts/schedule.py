@@ -65,6 +65,51 @@ def state(path):
     return ('other',) if path.exists() else ('absent',)
 
 
+def put(path, wanted):
+    """Set one path to a state atomically: build it beside the path, then rename it over."""
+    if wanted == ('absent',):
+        path.unlink(missing_ok=True)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=path.parent) as temp:
+        new = Path(temp) / 'new'
+        new.write_bytes(wanted[1])
+        new.chmod(wanted[2])
+        os.replace(new, path)
+
+
+def apply(home, changes):
+    """Write every change or none; each file about to be replaced is first copied into a new
+    backup-* folder under STATE, which is returned."""
+    for path, before, _ in changes:
+        if state(path) != before:
+            raise ValueError(f'Concurrent edit detected: {path}')
+    saved = None
+    files = [(path, before) for path, before, _ in changes if before[0] == 'file']
+    if files:
+        root = home / STATE / BACKUP
+        root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        saved = Path(tempfile.mkdtemp(prefix='backup-', dir=root))
+        for path, before in files:
+            put(saved / (path.relative_to(home) if path.is_relative_to(home) else path.name), before)
+    done = []
+    try:
+        for path, before, after in changes:
+            done.append((path, before))
+            put(path, after)
+    except BaseException:
+        for path, before in reversed(done):
+            put(path, before)
+        raise
+    return saved
+
+
+def show(changes, write):
+    for path, before, after in changes:
+        verb = 'remove' if after == ('absent',) else 'update' if before[0] == 'file' else 'write'
+        print(f'{verb.capitalize()}: {path}' if write else f'Would {verb}: {path}')
+
+
 # --- the job ------------------------------------------------------------------------------
 
 def arguments(command):
@@ -154,3 +199,71 @@ def real_home():
     pointed at a test folder must never reach the user's launchd."""
     return Path(pwd.getpwuid(os.getuid()).pw_dir).resolve()
 
+
+def load(home, plist, uninstall):
+    """Have launchd run the job from `plist` (a loaded copy goes first), or on `uninstall` only drop
+    it. Does nothing unless `home` is the real home folder. Returns whether launchctl ran."""
+    if home != real_home():
+        return False
+    domain = f'gui/{os.getuid()}'
+    print(f'Run: launchctl bootout {domain}/{LABEL}')
+    subprocess.run(['launchctl', 'bootout', f'{domain}/{LABEL}'], capture_output=True)  # not loaded: fine
+    if not uninstall:
+        print(f'Run: launchctl bootstrap {domain} {plist}')
+        try:
+            subprocess.run(['launchctl', 'bootstrap', domain, str(plist)], check=True, capture_output=True, text=True)
+        except subprocess.CalledProcessError as error:
+            raise ValueError(f'launchctl bootstrap failed (exit {error.returncode}): {(error.stderr or "").strip()}; '
+                             f'{plist} is written, and launchd loads it at the next login') from error
+    return True
+
+
+def install(home, apply_changes=False, uninstall=False):
+    """Write the plist and load it, or boot the job out and remove the plist; the number of changes."""
+    if sys.platform != 'darwin':
+        print('schedule: not macOS; nothing scheduled')
+        return 0
+    wanted = None
+    if not uninstall:
+        if state(home / OLD_PLIST) != ('absent',):
+            raise ValueError(f'ai-dotfiles still schedules the day pass ({home / OLD_PLIST}); two day passes would '
+                             f'run each night. Remove it first: {OLD_REMOVAL}')
+        found = shutil.which('claude')
+        if not found:
+            raise ValueError('claude not on PATH; the day pass needs it, so nothing is scheduled')
+        wanted = content(home, os.path.abspath(found), command_path(home))
+    changes = plan(home, wanted)
+    show(changes, apply_changes)
+    if apply_changes and changes:
+        plist = home / PLIST
+        if uninstall:
+            load(home, plist, True)  # the job goes before its file
+        else:
+            (home / LOG).parent.mkdir(parents=True, exist_ok=True, mode=0o700)  # launchd will not make it
+        saved = apply(home, changes)
+        if saved:
+            print(f'Backup: {saved}')
+        if not uninstall:
+            load(home, plist, False)
+    return len(changes)
+
+
+def main(argv=None):
+    options = argparse.ArgumentParser(prog='daily-log schedule', description=__doc__,
+                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument('--home', type=lambda p: Path(p).expanduser().resolve(), default=Path.home().resolve(),
+                         help='home folder to schedule in (default: ~)')
+    options.add_argument('--uninstall', action='store_true', help='boot the job out and remove its plist')
+    options.add_argument('--dry-run', action='store_true', help='preview only; write nothing')
+    args = options.parse_args(argv)
+    try:
+        count = install(args.home, not args.dry_run, args.uninstall)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f'schedule: {error}', file=sys.stderr)
+        return 1
+    print(f'schedule: {count} changes')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
