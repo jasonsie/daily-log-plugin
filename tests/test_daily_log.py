@@ -276,6 +276,16 @@ class JournalTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn('this copy lacks', err)
 
+    def test_schedule_runs_the_scheduler_beside_the_writer(self):
+        self.assertTrue(daily_log.SCHEDULE.is_file())
+        with patch.object(daily_log.subprocess, 'call', return_value=0) as call:
+            self.assertEqual(daily_log.main(['schedule', '--dry-run']), 0)
+        self.assertEqual(call.call_args[0][0][1:], [str(daily_log.SCHEDULE), '--dry-run'])
+        with patch.object(daily_log, 'SCHEDULE', self.root / 'missing.py'):
+            code, _, err = self.run_cli('schedule')
+        self.assertEqual(code, 1)
+        self.assertIn('schedule needs', err)
+
     def test_tutor_daily_renders_one_key(self):
         code, out, _ = self.run_cli('tutor-daily', '--key', 'dsa', '--subject', 'DSA', '--item', 'problem',
                                     '--tutor', 'leetcode-tutor', '--paste-hint', 'a TypeScript solution',

@@ -48,6 +48,18 @@ day's sessions from Claude Code, Codex and Pi, and the repositories they worked 
 evidence into one headless `claude -p` session, which may only run `daily-log add`. A day without
 sessions starts no session.
 
+Schedule it once on a Mac; `daily-log schedule` installs the LaunchAgent `com.daily-log.day`,
+which runs the pass every day at 04:00, or at the next wake when the Mac was asleep:
+
+```bash
+daily-log schedule --dry-run   # show the plist, write nothing
+daily-log schedule             # install and load it
+daily-log schedule --check     # written and loaded?
+daily-log schedule --uninstall
+```
+
+It needs `claude` on PATH, and refuses while an older LaunchAgent for the same pass is installed.
+
 ## Develop
 
 ```bash
