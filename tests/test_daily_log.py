@@ -1,6 +1,6 @@
 """daily-log: the journal grammar as one command.
 
-Run: python3 -m unittest discover -s scripts/tests -p 'test_daily_log.py' -v
+Run: python3 -m unittest discover -s tests -p 'test_daily_log.py' -v
 """
 import ast
 from contextlib import redirect_stderr, redirect_stdout
