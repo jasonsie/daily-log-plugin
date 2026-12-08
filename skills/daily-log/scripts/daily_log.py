@@ -334,22 +334,22 @@ def cmd_tutor_daily(args):
 
 # --- the day pass -----------------------------------------------------------------------
 
-def run_day(rest):
-    """`daily-log day ...`: day_pass.py beside this script, with the rest of the arguments."""
-    if not DAY_PASS.is_file():
-        print(f'daily-log: day needs {DAY_PASS}, which this copy lacks; run the installed command',
+def run_beside(word, script, rest):
+    """`daily-log <word> ...`: `script` beside this one, with the rest of the arguments. A vendored
+    copy of this file alone lacks it."""
+    if not script.is_file():
+        print(f'daily-log: {word} needs {script}, which this copy lacks; run the installed command',
               file=sys.stderr)
         return 1
-    return subprocess.call([sys.executable, str(DAY_PASS), *rest])
+    return subprocess.call([sys.executable, str(script), *rest])
+
+
+def run_day(rest):
+    return run_beside('day', DAY_PASS, rest)
 
 
 def run_schedule(rest):
-    """`daily-log schedule ...`: schedule.py beside this script, with the rest of the arguments."""
-    if not SCHEDULE.is_file():
-        print(f'daily-log: schedule needs {SCHEDULE}, which this copy lacks; run the installed command',
-              file=sys.stderr)
-        return 1
-    return subprocess.call([sys.executable, str(SCHEDULE), *rest])
+    return run_beside('schedule', SCHEDULE, rest)
 
 
 # --- the command ------------------------------------------------------------------------
