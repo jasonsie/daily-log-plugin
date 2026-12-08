@@ -4,7 +4,7 @@ description: Run the {subject} morning pass (parse outcomes → reveal patterns 
 ---
 
 Run the {subject} learning-tutor morning pass and report the result. The journal's rules
-are the `daily-log` skill's (`~/.claude/skills/daily-log/LOG-FORMAT.md`); the engine writes
+are the `daily-log` skill's (the plugin's `skills/daily-log/LOG-FORMAT.md`); the engine writes
 the day block through its `daily-log` command.
 
 1. Execute the pipe (parses outcomes, reveals patterns, writes today's block, updates the ledger):

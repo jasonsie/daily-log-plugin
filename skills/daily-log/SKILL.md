@@ -1,6 +1,6 @@
 ---
 name: daily-log
-description: Record what was done in the daily logger (the journal at ~/Developer/mine/tools/daily_logger) in its house grammar, through the `daily-log` command. Use when the user says "log it" or "add this to the daily", asks what was done today, or runs the day pass (`/daily-log day`, the morning job that writes yesterday's entries from the CLIs' sessions); also the output rules each subject's tutor-daily task follows.
+description: Record what was done in the daily logger (the journal at ~/Developer/mine/tools/daily_logger) in its house grammar, through the `daily-log` command. Use when the user says "log it" or "add this to the daily", asks what was done today, or runs the day pass (`/daily-log:daily-log day`, the morning job that writes yesterday's entries from the CLIs' sessions); also the output rules each subject's tutor-daily task follows.
 ---
 
 # Daily log
@@ -26,8 +26,8 @@ daily-log add --done "<project>: <what the day was about>" "keyword: <tags>" "de
   another day, `--if-absent` to touch nothing when the label exists. `daily-log show` prints
   today's block, `daily-log path` its file.
 
-The command is `~/.local/bin/daily-log`, linked by ai-dotfiles; without the link, run
-`python3 <this skill folder>/scripts/daily_log.py`.
+The command is the plugin's `bin/daily-log`, which an installer such as ai-dotfiles links into
+`~/.local/bin`; run it by its bare name.
 
 ## Grammar
 
@@ -37,7 +37,7 @@ writer follows it; the learning-tutor engine writes its day block through this c
 ## Day pass
 
 At 04:00, when the day closes, a LaunchAgent (`daily-log schedule` installs it) runs
-`daily-log day --write`: the evidence below, piped into `claude -p "/daily-log day"`, which
+`daily-log day --write`: the evidence below, piped into `claude -p "/daily-log:daily-log day"`, which
 lands here. A Mac asleep at 04:00 runs it at its next wake. Do this:
 
 1. Read the evidence that came with this prompt (by hand, run `daily-log day` first). It

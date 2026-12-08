@@ -46,8 +46,8 @@ LOG = 'Library/Logs/daily-log/day.log'
 MARKER = {'daily-log': 'day'}  # a key only this command writes: how it knows its own plist
 OLD_LABEL = 'com.ai-dotfiles.daily-log-day'  # ai-dotfiles' LaunchAgent for the same pass, before this plugin
 OLD_PLIST = f'Library/LaunchAgents/{OLD_LABEL}.plist'
-OLD_REMOVAL = ("in the ai-dotfiles checkout run `python3 lib/install/launchd.py --uninstall`, "
-               "or a full ai-dotfiles install once it pins this plugin")
+OLD_REMOVAL = ("run a full ai-dotfiles install, or in the ai-dotfiles checkout "
+               "`python3 lib/install/launchd.py --uninstall`")
 HOUR, MINUTE = 4, 0  # the hour the journal's day closes (day_pass.CUTOFF)
 STATE = '.local/state/daily-log'
 BACKUP = 'launchd'  # folder name under STATE
