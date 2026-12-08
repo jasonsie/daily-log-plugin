@@ -234,6 +234,8 @@ def install(home, apply_changes=False, uninstall=False):
         wanted = content(home, os.path.abspath(found), command_path(home))
     changes = plan(home, wanted)
     show(changes, apply_changes)
+    if changes and wanted and not apply_changes:
+        print(wanted.decode(), end='')
     if apply_changes and changes:
         plist = home / PLIST
         if uninstall:

@@ -161,6 +161,15 @@ class ScheduleTest(unittest.TestCase):
         self.assertIn(f'Would write: {self.plist}', self.output)
         self.assertEqual(self.calls, [])
 
+    def test_preview_prints_the_plist_it_would_write(self):
+        self.install()
+        self.assertIn('<string>com.daily-log.day</string>', self.output)
+        self.assertIn('<key>ProgramArguments</key>', self.output)
+        self.install(apply=True)
+        self.assertNotIn('<key>ProgramArguments</key>', self.output)  # a write names the file only
+        self.assertEqual(self.install(), 0)
+        self.assertEqual(self.output, '')  # nothing to change, nothing to show
+
     def test_apply_writes_the_agent_and_a_second_apply_changes_nothing(self):
         self.assertEqual(self.install(apply=True), 1)
         self.assertIn(f'Write: {self.plist}', self.output)
