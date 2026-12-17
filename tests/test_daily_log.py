@@ -77,9 +77,9 @@ class JournalTest(unittest.TestCase):
         self.assertIsNone(daily_log.normalize('   '))
 
     def test_entry_after_content_is_set_off_by_a_blank_line(self):
-        out = self.add('--date', '2026-10-23', '--done', 'ai-dotfiles: daily-log', 'keyword: hooks', 'description: tests green')
+        out = self.add('--date', '2026-10-23', '--done', 'agent-flow: daily-log', 'keyword: hooks', 'description: tests green')
         text = self.week4.read_text()
-        self.assertIn('- [] G-DOC extracter: Obsidian-web-clipper\n\n- [X] ai-dotfiles: daily-log\n'
+        self.assertIn('- [] G-DOC extracter: Obsidian-web-clipper\n\n- [X] agent-flow: daily-log\n'
                       '\t- keyword: hooks\n\t- description: tests green\n\n\n' + SEP + '\n', text)
         self.assertTrue(out.startswith('# 10/23 (Fri)\n' + RULE + '\n- [] leetcode\n'))
         self.assertTrue(out.endswith('\t- description: tests green\n'))  # the block, trailing blanks trimmed
@@ -101,11 +101,11 @@ class JournalTest(unittest.TestCase):
         self.assertIn('- [X] notes\n\t- skill + hook\n\t- docs\n', text)
         self.add('--date', '2026-10-23', '--open', '/obnoard skill', 'still done')  # --open never un-checks
         self.assertIn('- [X] /obnoard skill\n\t- still done\n', self.week4.read_text())
-        self.add('--date', '2026-10-23', 'ai-dotfiles: daily-log', 'keyword: hooks', 'description: built')
-        self.add('--date', '2026-10-23', '--done', 'ai-dotfiles: daily-log', 'keyword: hooks', 'description: built')
+        self.add('--date', '2026-10-23', 'agent-flow: daily-log', 'keyword: hooks', 'description: built')
+        self.add('--date', '2026-10-23', '--done', 'agent-flow: daily-log', 'keyword: hooks', 'description: built')
         text = self.week4.read_text()
-        self.assertEqual(text.count('ai-dotfiles: daily-log'), 1)
-        self.assertIn('- [X] ai-dotfiles: daily-log\n\t- keyword: hooks\n\t- description: built\n', text)
+        self.assertEqual(text.count('agent-flow: daily-log'), 1)
+        self.assertIn('- [X] agent-flow: daily-log\n\t- keyword: hooks\n\t- description: built\n', text)
 
     def test_a_work_entry_takes_keyword_then_description_and_nothing_else(self):
         before = self.week4.read_bytes()
@@ -152,56 +152,56 @@ class JournalTest(unittest.TestCase):
                       self.week4.read_text())
 
     def test_the_project_is_the_text_before_the_colon(self):
-        self.assertEqual(daily_log.project('ai-dotfiles: daily-log'), 'ai-dotfiles')
+        self.assertEqual(daily_log.project('agent-flow: daily-log'), 'agent-flow')
         self.assertEqual(daily_log.project('leetcode'), 'leetcode')
         self.assertEqual(daily_log.project('/onboard skill'), '/onboard skill')
-        self.assertEqual(daily_log.key('AI_dotfiles: x'), daily_log.key('ai-dotfiles: y'))
+        self.assertEqual(daily_log.key('Agent_flow: x'), daily_log.key('agent-flow: y'))
         self.assertEqual(daily_log.key('CS vault: x'), 'csvault')
         self.assertNotEqual(daily_log.key('CS: x'), daily_log.key('CS vault: y'))
 
     def test_another_label_for_the_same_project_is_refused_and_names_the_entry(self):
-        self.add('--date', '2026-10-23', '--done', 'ai-dotfiles: daily-log', 'keyword: hooks', 'description: nudge')
+        self.add('--date', '2026-10-23', '--done', 'agent-flow: daily-log', 'keyword: hooks', 'description: nudge')
         before = self.week4.read_bytes()
-        code, out, err = self.run_cli('add', '--date', '2026-10-23', '--done', 'ai_dotfiles: verify flow',
+        code, out, err = self.run_cli('add', '--date', '2026-10-23', '--done', 'agent_flow: verify flow',
                                       'keyword: tests', 'description: verified')
         self.assertEqual(code, 1)
-        self.assertIn('2026-10-23 already has an entry for this project: - [X] ai-dotfiles: daily-log', err)
+        self.assertIn('2026-10-23 already has an entry for this project: - [X] agent-flow: daily-log', err)
         self.assertIn('--rewrite', err)
         self.assertEqual((out, self.week4.read_bytes()), ('', before))
 
     def test_rewrite_replaces_the_projects_entry_whatever_its_label(self):
-        self.add('--date', '2026-10-23', '--done', 'ai-dotfiles: daily-log', 'keyword: hooks', 'description: old')
-        self.add('--date', '2026-10-23', '--done', '--rewrite', 'ai-dotfiles: daily-log and verify flow',
+        self.add('--date', '2026-10-23', '--done', 'agent-flow: daily-log', 'keyword: hooks', 'description: old')
+        self.add('--date', '2026-10-23', '--done', '--rewrite', 'agent-flow: daily-log and verify flow',
                  'keyword: hooks, tests', 'description: new')
         text = self.week4.read_text()
         self.assertNotIn('description: old', text)
-        self.assertEqual(text.count('ai-dotfiles: daily-log'), 1)
-        self.assertIn('- [X] ai-dotfiles: daily-log and verify flow\n\t- keyword: hooks, tests\n\t- description: new\n\n', text)
-        self.add('--date', '2026-10-23', '--done', '--rewrite', 'ai-dotfiles: daily-log and verify flow',
+        self.assertEqual(text.count('agent-flow: daily-log'), 1)
+        self.assertIn('- [X] agent-flow: daily-log and verify flow\n\t- keyword: hooks, tests\n\t- description: new\n\n', text)
+        self.add('--date', '2026-10-23', '--done', '--rewrite', 'agent-flow: daily-log and verify flow',
                  'keyword: hooks', 'description: newer')  # the same label: replaced too, no duplicate lines
         text = self.week4.read_text()
         self.assertEqual(text.count('keyword:'), 1)
         self.assertIn('description: newer', text)
         before = self.week4.read_bytes()
-        self.add('--date', '2026-10-23', '--done', '--rewrite', 'ai-dotfiles: daily-log and verify flow',
+        self.add('--date', '2026-10-23', '--done', '--rewrite', 'agent-flow: daily-log and verify flow',
                  'keyword: hooks', 'description: newer')  # identical: nothing written
         self.assertEqual(self.week4.read_bytes(), before)
         self.assertIn('- [] G-DOC extracter: Obsidian-web-clipper\n', text)  # the other entries stay
 
     def test_rewrite_leaves_the_project_one_entry_whatever_the_block_held(self):
-        text = self.week4.read_text()  # two ai-dotfiles entries, written before the rule, around another project
-        legacy = ('- [X] ai-dotfiles: guard\n\t- built\n\n- [X] moodlens: onboard\n\t- keyword: docs\n\t- description: report\n\n'
-                  '- [X] ai_dotfiles: public launch prep\n\t- README rewritten\n\t- license audit\n\n'
-                  '- [X] ai-dotfiles: a third\n\t- more\n')
+        text = self.week4.read_text()  # two agent-flow entries, written before the rule, around another project
+        legacy = ('- [X] agent-flow: guard\n\t- built\n\n- [X] moodlens: onboard\n\t- keyword: docs\n\t- description: report\n\n'
+                  '- [X] agent_flow: public launch prep\n\t- README rewritten\n\t- license audit\n\n'
+                  '- [X] agent-flow: a third\n\t- more\n')
         text = text.replace('- [] G-DOC extracter: Obsidian-web-clipper\n', '- [] G-DOC extracter: Obsidian-web-clipper\n\n' + legacy)
         self.week4.write_text(text)
         for first in (True, False):  # the kept entry's label may match the first or none of them
             with self.subTest(first=first):
                 self.week4.write_text(text)
-                label = 'ai-dotfiles: guard' if first else 'ai-dotfiles: guard, launch prep'
+                label = 'agent-flow: guard' if first else 'agent-flow: guard, launch prep'
                 out = self.add('--date', '2026-10-23', '--done', '--rewrite', label, 'keyword: hooks', 'description: one entry')
                 block = daily_log.day_block(self.week4.read_text(), date(2026, 10, 23))
-                self.assertEqual(block.count('ai-dotfiles') + block.count('ai_dotfiles'), 1)
+                self.assertEqual(block.count('agent-flow') + block.count('agent_flow'), 1)
                 self.assertIn('- [] G-DOC extracter: Obsidian-web-clipper\n\n- [X] ' + label + '\n\t- keyword: hooks\n'
                               '\t- description: one entry\n\n- [X] moodlens: onboard\n\t- keyword: docs\n\t- description: report\n', block)
                 self.assertNotIn('README rewritten', block)
@@ -216,9 +216,9 @@ class JournalTest(unittest.TestCase):
     def test_other_projects_and_the_study_block_are_untouched_by_the_guard(self):
         self.add('--date', '2026-10-24', '--open', 'leetcode', stdin='\t- [ ] 1-Two Sum(new)\n')
         self.add('--date', '2026-10-24', '--done', 'reading: a book', 'keyword: books', 'description: read')
-        self.add('--date', '2026-10-24', '--done', 'ai-dotfiles: x', 'keyword: x', 'description: y')
+        self.add('--date', '2026-10-24', '--done', 'agent-flow: x', 'keyword: x', 'description: y')
         self.assertIn('- [] leetcode\n\t- [ ] 1-Two Sum(new)\n\n- [X] reading: a book\n\t- keyword: books\n\t- description: read\n\n'
-                      '- [X] ai-dotfiles: x\n\t- keyword: x\n\t- description: y\n', self.week4.read_text())
+                      '- [X] agent-flow: x\n\t- keyword: x\n\t- description: y\n', self.week4.read_text())
 
     def test_if_absent_leaves_the_file_byte_identical(self):
         before = self.week4.read_bytes()
