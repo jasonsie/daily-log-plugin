@@ -24,8 +24,7 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 
 - Callers run the bare `daily-log`. A path into the plugin breaks, except the contracts below.
 - One version, in both manifests. Release: bump them, merge, then `claude plugin tag --push`
-  (tag `daily-log--vX.Y.Z`, the tag installers pin to). agent-setup installs the plugin and links
-  the command, from its next release.
+  (tag `daily-log--vX.Y.Z`). agent-setup pins that tag, installs the plugin and links the command.
 - Every script is Python 3.11+, standard library only.
 - The day pass's session may only run `daily-log add` (`CLAUDE_ARGS`); widening that is a
   security change, not a refactor.
@@ -47,6 +46,6 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 ```bash
 python3 -m unittest discover -s tests -v   # Python 3.11+
 claude plugin validate .
-agy plugin validate --strict .
+agy plugin validate .                      # it warns that AGENTS.md is never loaded: expected
 # by hand, it opens a session: claude --plugin-dir .   (this checkout instead of the installed copy)
 ```
