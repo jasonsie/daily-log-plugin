@@ -19,7 +19,7 @@ store is listed (Codex names its day folders by the LOCAL day a session began an
 keeps writing there), and each file's modification time rules the old ones out. A resumed or forked session replays its parent's lines (Claude Code's
 continued-in, Pi's parentSession), so one turn can show up in two Sessions; telling them apart is
 the caller's job. Python 3.11+, stdlib only: one file, so another repository can load it by path
-(ai-dotfiles' herdr-title loads it from the pinned daily-log plugin's checkout).
+(agent-flow's herdr-title follows the `~/.local/bin/daily-log` link to the plugin and loads it).
 """
 from __future__ import annotations
 

@@ -59,20 +59,20 @@ reads by it.
 ## Entry
 
 - Label line, top level: `- [X] <label>` done, `- [] <label>` open. The label is free
-  text (`leetcode`, `/onboard skill`, `ai-dotfiles: worktree-guard design, build and verify flow`).
+  text (`leetcode`, `/onboard skill`, `agent-flow: worktree-guard design, build and verify flow`).
 - Sub-bullets: one TAB, then `- ` (`	- tests green`). Notes under a sub-bullet: two
   TABs, then `↳ ` (`		↳ O(n)/O(1) — hash set`). TABs, never spaces.
 - Same day and same label is one entry: a second write merges, drops lines already
   present, and may flip the box to `[X]`; it never un-checks it or rewrites other lines.
 - The label's project is the text before `: `, else the whole label. One entry per project
   and day: a second label for a project already in the block is refused by `daily-log add`
-  (`ai_dotfiles: verify` against `ai-dotfiles: build`; case, `_`, `-` and spaces do not
+  (`agent_flow: verify` against `agent-flow: build`; case, `_`, `-` and spaces do not
   count), and `--rewrite` replaces that entry, label and lines.
 
 ## Work entry
 
 ```
-- [X] ai-dotfiles: worktree-guard design, build and verify flow
+- [X] agent-flow: worktree-guard design, build and verify flow
 	- keyword: hooks
 	- description: guard moves a clashing session to a linked worktree; merged, tagged, installed live
 ```

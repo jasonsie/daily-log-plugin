@@ -23,8 +23,9 @@ claude plugin install daily-log@daily-log-marketplace
 
 While the plugin is enabled, Claude Code puts its `daily-log` command on the Bash tool's PATH.
 For a shell, link `bin/daily-log` into a folder on your PATH, such as `~/.local/bin`.
-Codex, Pi and Antigravity get the plugin through
-[ai-dotfiles](https://github.com/jasonsie/ai-dotfiles)' plugin list, which also links the command.
+[agent-setup](https://github.com/jasonsie/agent-setup) installs the plugin in each agent and links
+the command, from its next release. Until then, install by hand: add the plugin in the agent, then
+link `bin/daily-log` as above.
 
 The command needs Python 3.11 or later and nothing else.
 
