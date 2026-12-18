@@ -13,7 +13,7 @@ day's sessions and writes what the day was about. A question answered in chat is
 daily-log add --done "<project>: <what the day was about>" "keyword: <tags>" "description: <one line>"
 ```
 
-- Label: the project as the user names it (`ai-dotfiles`, `CS vault`, `moodlens_web`), a colon,
+- Label: the project as the user names it (`agent-flow`, `CS vault`, `moodlens_web`), a colon,
   what the day was about in a few words.
 - `keyword:` one to three lowercase tags, comma-separated; reuse a tag the journal already
   has before coining one.
@@ -26,7 +26,7 @@ daily-log add --done "<project>: <what the day was about>" "keyword: <tags>" "de
   another day, `--if-absent` to touch nothing when the label exists. `daily-log show` prints
   today's block, `daily-log path` its file.
 
-The command is the plugin's `bin/daily-log`, which an installer such as ai-dotfiles links into
+The command is the plugin's `bin/daily-log`, which an installer such as agent-setup links into
 `~/.local/bin`; run it by its bare name.
 
 ## Grammar
@@ -49,7 +49,7 @@ lands here. A Mac asleep at 04:00 runs it at its next wake. Do this:
    and are not read. Do not run anything else, and never schedule or wait: the evidence is
    complete.
 2. For each day, decide the projects from the content, not the folder: the folder
-   `ai_dotfiles` is the project `ai-dotfiles`, the Obsidian vault is `CS vault`, one folder
+   `agent_flow` is the project `agent-flow`, the Obsidian vault is `CS vault`, one folder
    may hold two projects, two folders one. Skip chat-only sessions and probes in temp
    folders. Skip every project the existing block already covers, whatever its label;
    never change an existing entry. With `rewrite: on` in the output, pass `--rewrite` and

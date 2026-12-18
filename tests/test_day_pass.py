@@ -39,7 +39,7 @@ class DayPassTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix='day-pass 空間 ')
         self.addCleanup(self.temp.cleanup)
         base = Path(self.temp.name).resolve()
-        self.home, self.root, self.repo = base / 'home', base / 'journal', base / 'work/ai_dotfiles'
+        self.home, self.root, self.repo = base / 'home', base / 'journal', base / 'work/agent_flow'
         self.start, self.end = agent_sessions.window(DAY)
         # The fixtures live under the system temp folder, which the readers drop as a probe's cwd.
         patcher = patch.object(agent_sessions, 'TEMP_PREFIXES', ())
@@ -61,7 +61,7 @@ class DayPassTest(unittest.TestCase):
         self.git('init', '-q', '-b', 'main')
         self.git('config', 'user.email', 't@t')
         self.git('config', 'user.name', 't')
-        self.git('remote', 'add', 'origin', 'https://github.com/jason/ai-dotfiles.git')
+        self.git('remote', 'add', 'origin', 'https://github.com/jason/agent-flow.git')
         (self.repo / 'README.md').write_text('hi\n')
         self.git('add', 'README.md')
         self.git('commit', '-q', '-m', 'before the window', at=self.start - timedelta(days=2))
@@ -71,7 +71,7 @@ class DayPassTest(unittest.TestCase):
         (self.repo / 'notes.md').write_text('uncommitted\n')
 
     def make_sessions(self):
-        folder = self.home / '.claude/projects/-work-ai-dotfiles'
+        folder = self.home / '.claude/projects/-work-agent-flow'
         folder.mkdir(parents=True)
         at = self.start + timedelta(hours=2)
         lines = [
@@ -95,7 +95,7 @@ class DayPassTest(unittest.TestCase):
         (self.root / '2026/Nov').mkdir(parents=True)
         (self.root / '2026/Oct/week-5').write_text(
             '# Week Goal\n' + RULE + '\n# Thought\n\n' + SEP + '\n\n\n# 10/30 (Fri)\n' + RULE +
-            '\n- [X] ai-dotfiles: tutor skill\n\t- keyword: skills, docs\n\t- description: done\n\n\n' + SEP + '\n')
+            '\n- [X] agent-flow: tutor skill\n\t- keyword: skills, docs\n\t- description: done\n\n\n' + SEP + '\n')
         (self.root / '2026/Nov/week-2').write_text(
             '# Week Goal\n' + RULE + '\n# Thought\n\n' + SEP + '\n\n\n# 11/2 (Mon)\n' + RULE +
             '\n- [] leetcode\n\t- [ ] 72-Edit Distance(new)\n\n- [X] CS vault: study plan\n\t- keyword: docs, planning\n'
@@ -117,7 +117,7 @@ class DayPassTest(unittest.TestCase):
         self.assertIn('### Existing block\n# 11/2 (Mon)\n' + RULE + '\n- [] leetcode', out)
         self.assertIn('- [X] CS vault: study plan', out)
         self.assertIn('### Keywords in use, reuse before coining\nskills, docs, planning\n', out)  # last month first, deduped
-        self.assertIn(f'### {self.repo}\n  repo: {self.repo}\n  origin: ai-dotfiles\n  branch: main\n  commits in window: 1\n'
+        self.assertIn(f'### {self.repo}\n  repo: {self.repo}\n  origin: agent-flow\n  branch: main\n  commits in window: 1\n'
                       '    feat: the guard moves a session\n', out)
         self.assertNotIn('before the window', out)
         self.assertIn('  uncommitted now: 1\n', out)
@@ -193,9 +193,9 @@ class DayPassTest(unittest.TestCase):
         self.assertEqual(day_pass.parse_date('2026-11-02'), DAY)
 
     def test_repo_name_from_any_remote_shape(self):
-        for url in ('https://github.com/jason/ai-dotfiles.git', 'git@github.com:jason/ai-dotfiles.git',
-                    'ssh://git@host/x/ai-dotfiles', '/srv/git/ai-dotfiles/'):
-            self.assertEqual(day_pass.repo_name(url), 'ai-dotfiles', url)
+        for url in ('https://github.com/jason/agent-flow.git', 'git@github.com:jason/agent-flow.git',
+                    'ssh://git@host/x/agent-flow', '/srv/git/agent-flow/'):
+            self.assertEqual(day_pass.repo_name(url), 'agent-flow', url)
 
     def test_keywords_come_from_this_and_last_month_in_order(self):
         self.assertEqual(day_pass.keywords(self.root, DAY), ['skills', 'docs', 'planning'])

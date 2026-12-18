@@ -19,7 +19,6 @@ import schedule  # noqa: E402
 
 CLAUDE = '/fake/bin/claude'
 LABEL = 'com.daily-log.day'
-OLD_LABEL = 'com.ai-dotfiles.daily-log-day'  # ai-dotfiles' own LaunchAgent, before the plugin
 FOREIGN = {  # what may sit at the plist's path and is not ours
     'another label, no marker': plistlib.dumps({'Label': 'com.example.other', 'ProgramArguments': ['/bin/true']}),
     'our label, no marker': plistlib.dumps({'Label': LABEL, 'ProgramArguments': ['/bin/true']}),
@@ -38,7 +37,6 @@ class ScheduleTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.home = Path(self.temp.name).resolve()
         self.plist = self.home / 'Library/LaunchAgents' / f'{LABEL}.plist'
-        self.old_plist = self.home / 'Library/LaunchAgents' / f'{OLD_LABEL}.plist'
         self.logs = self.home / 'Library/Logs/daily-log'
         self.command = self.home / '.local/bin/daily-log'  # where an installer links the plugin's command
         self.command.parent.mkdir(parents=True)
@@ -246,16 +244,6 @@ class ScheduleTest(unittest.TestCase):
         self.assertTrue(self.plist.is_dir())
         self.assertEqual(self.calls, [])
 
-    def test_refuses_while_ai_dotfiles_old_agent_is_installed(self):
-        self.old_plist.parent.mkdir(parents=True)
-        self.old_plist.write_bytes(plistlib.dumps({'Label': OLD_LABEL, 'ai-dotfiles': 'daily-log day'}))
-        for apply in (False, True):
-            with self.assertRaisesRegex(ValueError, f'{OLD_LABEL}.*two day passes.*launchd.py --uninstall'):
-                self.install(apply)
-        self.assertFalse(self.plist.exists())
-        self.assertEqual(self.install(uninstall=True), 0)  # removing ours is never in the way
-        self.assertEqual(self.calls, [])
-
     def test_without_claude_scheduling_is_refused(self):
         self.claude = None
         for apply in (False, True):
@@ -346,13 +334,6 @@ class ScheduleTest(unittest.TestCase):
         status, out, _ = self.run_main('--check')
         self.assertEqual(status, 1)
         self.assertIn(f'{LABEL} not loaded (run: daily-log schedule)', out)
-
-    def test_check_names_the_old_agent_when_it_is_still_there(self):
-        self.old_plist.parent.mkdir(parents=True)
-        self.old_plist.write_bytes(b'')
-        status, out, _ = self.run_main('--check')
-        self.assertEqual(status, 1)
-        self.assertIn(OLD_LABEL, out)
 
     # --- the command line ------------------------------------------------------------------
 

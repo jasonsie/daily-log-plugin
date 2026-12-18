@@ -24,7 +24,7 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 
 - Callers run the bare `daily-log`. A path into the plugin breaks, except the contracts below.
 - One version, in both manifests. Release: bump them, merge, then `claude plugin tag --push`
-  (tag `daily-log--vX.Y.Z`, which ai-dotfiles' pin checks).
+  (tag `daily-log--vX.Y.Z`). agent-setup pins that tag, installs the plugin and links the command.
 - Every script is Python 3.11+, standard library only.
 - The day pass's session may only run `daily-log add` (`CLAUDE_ARGS`); widening that is a
   security change, not a refactor.
@@ -32,10 +32,11 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 ## Interface contracts
 
 - `skills/daily-log/scripts/agent_sessions.py` is loaded by path from outside this repository:
-  ai-dotfiles' herdr-title loads it from the pinned plugin's checkout. Keep it one file, standard
-  library only, and keep its path and its public interface (`window`, `sessions`, `read`,
+  agent-flow's herdr-title follows the `~/.local/bin/daily-log` link to the plugin and loads it
+  from there. Keep it one file, standard library only, and keep its path, the place of
+  `bin/daily-log` in the plugin, and its public interface (`window`, `sessions`, `read`,
   `last_reply`, `note_since_prompt`, `is_temp`, `Session`, `Turn`, `STORES`, `CLIS`); moving or
-  renaming it is a breaking change for that pin.
+  renaming it is a breaking change for herdr-title.
 - `skills/daily-log/scripts/daily_log.py` is vendored by learning-tutor as its sandbox
   fallback, and its drift test compares bytes. Keep the writer one file that imports nothing else
   of the plugin.
@@ -45,5 +46,6 @@ A plugin: one skill, `daily-log`, and the `daily-log` command. `CLAUDE.md` links
 ```bash
 python3 -m unittest discover -s tests -v   # Python 3.11+
 claude plugin validate .
-claude --plugin-dir .                      # a session with this checkout instead of the installed copy
+agy plugin validate .                      # it warns that AGENTS.md is never loaded: expected
+# by hand, it opens a session: claude --plugin-dir .   (this checkout instead of the installed copy)
 ```

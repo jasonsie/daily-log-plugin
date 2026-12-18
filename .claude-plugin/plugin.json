@@ -1,6 +1,6 @@
 {
   "name": "daily-log",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Keep a daily work journal in one grammar: the daily-log command (add, show, path, day, tutor-daily) and the 04:00 day pass that logs yesterday's work from the Claude Code, Codex and Pi sessions. Ships the daily-log command.",
   "author": {
     "name": "Jason"

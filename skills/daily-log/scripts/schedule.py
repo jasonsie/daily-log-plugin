@@ -18,8 +18,7 @@ folder; the folder of the `claude` found on PATH, as found; the folder of the py
 (daily-log needs 3.11+, and the system python3 is older; a pyenv shim folder stays valid across
 versions); then /usr/bin and /bin, for git. Run it again after any of them moves.
 
-Refused: no `claude` on PATH (the job would fail every night); ai-dotfiles' own LaunchAgent for the
-day pass still installed (two passes would run); a file at the plist's path that this command did
+Refused: no `claude` on PATH (the job would fail every night); a file at the plist's path that this command did
 not write (it carries a `daily-log` key), a symlink or a folder there, on install and on uninstall.
 The old plist is backed up under ~/.local/state/daily-log/launchd before it is replaced or removed.
 launchctl runs only when --home is the account's home folder by the user database (not $HOME), so a
@@ -44,10 +43,6 @@ LABEL = 'com.daily-log.day'
 PLIST = f'Library/LaunchAgents/{LABEL}.plist'
 LOG = 'Library/Logs/daily-log/day.log'
 MARKER = {'daily-log': 'day'}  # a key only this command writes: how it knows its own plist
-OLD_LABEL = 'com.ai-dotfiles.daily-log-day'  # ai-dotfiles' LaunchAgent for the same pass, before this plugin
-OLD_PLIST = f'Library/LaunchAgents/{OLD_LABEL}.plist'
-OLD_REMOVAL = ("run a full ai-dotfiles install, or in the ai-dotfiles checkout "
-               "`python3 lib/install/launchd.py --uninstall`")
 HOUR, MINUTE = 4, 0  # the hour the journal's day closes (day_pass.CUTOFF)
 STATE = '.local/state/daily-log'
 BACKUP = 'launchd'  # folder name under STATE
@@ -225,9 +220,6 @@ def install(home, apply_changes=False, uninstall=False):
         return 0
     wanted = None
     if not uninstall:
-        if state(home / OLD_PLIST) != ('absent',):
-            raise ValueError(f'ai-dotfiles still schedules the day pass ({home / OLD_PLIST}); two day passes would '
-                             f'run each night. Remove it first: {OLD_REMOVAL}')
         found = shutil.which('claude')
         if not found:
             raise ValueError('claude not on PATH; the day pass needs it, so nothing is scheduled')
@@ -253,17 +245,14 @@ def install(home, apply_changes=False, uninstall=False):
 def check(home):
     """[(status, line)]: whether the job is written and, in the real home, loaded."""
     plist = home / PLIST
-    lines = []
-    if state(home / OLD_PLIST) != ('absent',):
-        lines.append(('FAIL', f'{OLD_LABEL} still installed: two day passes run ({OLD_REMOVAL})'))
     if not plist.is_file():
-        return lines + [('FAIL', f'not scheduled: {plist} missing (run: daily-log schedule)')]
+        return [('FAIL', f'not scheduled: {plist} missing (run: daily-log schedule)')]
     if home != real_home():
-        return lines + [('ok', f'{LABEL} written (launchd not asked: not the account\'s home)')]
+        return [('ok', f'{LABEL} written (launchd not asked: not the account\'s home)')]
     loaded = subprocess.run(['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}'], capture_output=True)
     if loaded.returncode == 0:
-        return lines + [('ok', f'{LABEL} loaded')]
-    return lines + [('FAIL', f'{LABEL} not loaded (run: daily-log schedule)')]
+        return [('ok', f'{LABEL} loaded')]
+    return [('FAIL', f'{LABEL} not loaded (run: daily-log schedule)')]
 
 
 def main(argv=None):
