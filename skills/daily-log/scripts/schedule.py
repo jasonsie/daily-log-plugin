@@ -14,9 +14,11 @@ The job runs the `daily-log` command at ~/.local/bin/daily-log when it is there,
 PATH, as found (a link is not resolved, so the job follows the link's updates). A command found only
 inside a plugin cache folder named for its version is refused: the next plugin update would remove
 it. launchd starts a job with a minimal PATH, so the plist sets one: ~/.local/bin; the command's
-folder; the folder of the `claude` found on PATH, as found; the folder of the python running this
-(daily-log needs 3.11+, and the system python3 is older; a pyenv shim folder stays valid across
-versions); then /usr/bin and /bin, for git. Run it again after any of them moves.
+folder; the folder of the `claude` found on PATH, as found; that of the `node` found on PATH, as
+found, when there is one (hooks of other plugins in the day pass's claude session run node, and
+fail without it); the folder of the python running this (daily-log needs 3.11+, and the system
+python3 is older; a pyenv shim folder stays valid across versions); then /usr/bin and /bin, for
+git. Run it again after any of them moves.
 
 Refused: no `claude` on PATH (the job would fail every night); a file at the plist's path that this command did
 not write (it carries a `daily-log` key), a symlink or a folder there, on install and on uninstall.
@@ -140,14 +142,14 @@ def python_folder():
     return folder
 
 
-def search_path(home, claude, command):
+def search_path(home, claude, command, node=None):
     """The job's PATH, without repeats or an empty entry (which would mean the current folder)."""
     folders = [str(home / '.local/bin'), os.path.dirname(command), os.path.dirname(claude or ''),
-               python_folder(), '/usr/bin', '/bin']
+               os.path.dirname(node or ''), python_folder(), '/usr/bin', '/bin']
     return ':'.join(dict.fromkeys(folder for folder in folders if folder))
 
 
-def content(home, claude, command):
+def content(home, claude, command, node=None):
     """The plist as bytes; its keys are sorted, so a run on the same machine writes the same bytes."""
     log = str(home / LOG)
     return plistlib.dumps({
@@ -157,7 +159,7 @@ def content(home, claude, command):
         'StartCalendarInterval': {'Hour': HOUR, 'Minute': MINUTE},
         'RunAtLoad': False,
         'WorkingDirectory': str(home),
-        'EnvironmentVariables': {'HOME': str(home), 'PATH': search_path(home, claude, command)},
+        'EnvironmentVariables': {'HOME': str(home), 'PATH': search_path(home, claude, command, node)},
         'StandardOutPath': log,
         'StandardErrorPath': log,
     })
@@ -223,7 +225,8 @@ def install(home, apply_changes=False, uninstall=False):
         found = shutil.which('claude')
         if not found:
             raise ValueError('claude not on PATH; the day pass needs it, so nothing is scheduled')
-        wanted = content(home, os.path.abspath(found), command_path(home))
+        node = shutil.which('node')  # optional: the day pass itself never runs node
+        wanted = content(home, os.path.abspath(found), command_path(home), node and os.path.abspath(node))
     changes = plan(home, wanted)
     show(changes, apply_changes)
     if changes and wanted and not apply_changes:
