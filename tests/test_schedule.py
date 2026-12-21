@@ -149,8 +149,8 @@ class ScheduleTest(unittest.TestCase):
     def test_the_job_path_holds_the_folder_of_node_when_there_is_one(self):
         with patch.object(schedule.sys, 'executable', '/opt/py/bin/python3'):
             self.assertEqual(schedule.search_path(self.home, CLAUDE, str(self.command), '/opt/node/bin/node'),
-                             ':'.join([f'{self.home}/.local/bin', '/fake/bin', '/opt/node/bin', '/opt/py/bin',
-                                       '/usr/bin', '/bin']))
+                             ':'.join([f'{self.home}/.local/bin', '/fake/bin', '/opt/py/bin', '/opt/node/bin',
+                                       '/usr/bin', '/bin']))  # after python: its folder may hold an older python3
         self.install(apply=True)
         self.assertNotIn('/opt/node/bin', self.data()['EnvironmentVariables']['PATH'].split(':'))
         self.node = '/opt/node/bin/node'

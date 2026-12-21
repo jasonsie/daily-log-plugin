@@ -14,11 +14,12 @@ The job runs the `daily-log` command at ~/.local/bin/daily-log when it is there,
 PATH, as found (a link is not resolved, so the job follows the link's updates). A command found only
 inside a plugin cache folder named for its version is refused: the next plugin update would remove
 it. launchd starts a job with a minimal PATH, so the plist sets one: ~/.local/bin; the command's
-folder; the folder of the `claude` found on PATH, as found; that of the `node` found on PATH, as
-found, when there is one (hooks of other plugins in the day pass's claude session run node, and
-fail without it); the folder of the python running this (daily-log needs 3.11+, and the system
-python3 is older; a pyenv shim folder stays valid across versions); then /usr/bin and /bin, for
-git. Run it again after any of them moves.
+folder; the folder of the `claude` found on PATH, as found; the folder of the python running this
+(daily-log needs 3.11+, and the system python3 is older; a pyenv shim folder stays valid across
+versions); that of the `node` found on PATH, as found, when there is one (hooks of other plugins in
+the day pass's claude session run node, and fail without it; it comes after python, so a node
+folder that also holds an older python3 cannot shadow it); then /usr/bin and /bin, for git. Run it
+again after any of them moves.
 
 Refused: no `claude` on PATH (the job would fail every night); a file at the plist's path that this command did
 not write (it carries a `daily-log` key), a symlink or a folder there, on install and on uninstall.
@@ -145,7 +146,7 @@ def python_folder():
 def search_path(home, claude, command, node=None):
     """The job's PATH, without repeats or an empty entry (which would mean the current folder)."""
     folders = [str(home / '.local/bin'), os.path.dirname(command), os.path.dirname(claude or ''),
-               os.path.dirname(node or ''), python_folder(), '/usr/bin', '/bin']
+               python_folder(), os.path.dirname(node or ''), '/usr/bin', '/bin']
     return ':'.join(dict.fromkeys(folder for folder in folders if folder))
 
 
