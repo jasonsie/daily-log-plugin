@@ -43,6 +43,7 @@ class ScheduleTest(unittest.TestCase):
         self.command.symlink_to(ROOT / 'bin/daily-log')
         self.claude = CLAUDE  # what `which claude` finds; None for no claude
         self.on_path = None  # what `which daily-log` finds
+        self.node = None  # what `which node` finds
         self.calls = []  # every command handed to subprocess.run: none may reach the real launchctl
         self.plist_there = []  # whether the plist existed at each call
         self.statuses = {}  # launchctl verb -> the exit status to fake
@@ -54,7 +55,7 @@ class ScheduleTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def which(self, name, *_):
-        return {'claude': self.claude, 'daily-log': self.on_path}.get(name)
+        return {'claude': self.claude, 'daily-log': self.on_path, 'node': self.node}.get(name)
 
     def launchctl(self, command, **kwargs):
         self.calls.append(command)
@@ -144,6 +145,17 @@ class ScheduleTest(unittest.TestCase):
         with patch.object(schedule.sys, 'executable', ''):
             self.assertEqual(schedule.search_path(self.home, f'{self.home}/.local/bin/claude', str(self.command)),
                              ':'.join([f'{self.home}/.local/bin', '/usr/bin', '/bin']))
+
+    def test_the_job_path_holds_the_folder_of_node_when_there_is_one(self):
+        with patch.object(schedule.sys, 'executable', '/opt/py/bin/python3'):
+            self.assertEqual(schedule.search_path(self.home, CLAUDE, str(self.command), '/opt/node/bin/node'),
+                             ':'.join([f'{self.home}/.local/bin', '/fake/bin', '/opt/py/bin', '/opt/node/bin',
+                                       '/usr/bin', '/bin']))  # after python: its folder may hold an older python3
+        self.install(apply=True)
+        self.assertNotIn('/opt/node/bin', self.data()['EnvironmentVariables']['PATH'].split(':'))
+        self.node = '/opt/node/bin/node'
+        self.assertEqual(self.install(apply=True), 1)  # node turning up rewrites the job; missing, it is no refusal
+        self.assertIn('/opt/node/bin', self.data()['EnvironmentVariables']['PATH'].split(':'))
 
     def test_the_real_home_comes_from_the_user_database_not_the_environment(self):
         with patch.dict(os.environ, {'HOME': str(self.home)}):
